@@ -5,7 +5,7 @@ const seededAt = "2026-12-25T16:00:00.000Z";
 export function createSeedState(): StudioState {
   return {
     meta: {
-      schemaVersion: 3,
+      schemaVersion: 4,
       lastSyncedAt: seededAt,
       quote:
         "A life beautifully lived. A table thoughtfully set. Live in this headquarters as the studio grows.",
@@ -622,6 +622,8 @@ export function createSeedState(): StudioState {
         { id: "save_cushion", name: "Studio cushion", current: 420, target: 3000 },
         { id: "save_class", name: "Class kit fund", current: 180, target: 800 },
       ],
+      accounts: [],
+      balances: [],
     },
     signals: [
       {

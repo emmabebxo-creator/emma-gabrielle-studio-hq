@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
-import { AppShell } from "@/components/AppShell";
-import { StudioProvider } from "@/components/StudioProvider";
+import { StudioGate } from "@/components/StudioGate";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -30,9 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${cormorant.variable} ${dmSans.variable} antialiased`}>
-        <StudioProvider>
-          <AppShell>{children}</AppShell>
-        </StudioProvider>
+        <StudioGate>{children}</StudioGate>
       </body>
     </html>
   );

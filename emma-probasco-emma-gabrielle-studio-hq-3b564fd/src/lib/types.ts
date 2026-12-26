@@ -167,11 +167,27 @@ export interface SavingsGoal {
   target: number;
 }
 
+export type MoneyAccountKind = "checking" | "savings" | "credit" | "cash" | "other";
+
+export interface MoneyAccount {
+  id: string;
+  name: string;
+  kind: MoneyAccountKind | string;
+  institution?: string;
+  balance: number;
+  available?: number;
+  currency?: string;
+  lastFour?: string;
+  lastSyncedAt?: string;
+}
+
 export interface MoneyState {
   taxRate: number;
   entries: MoneyEntry[];
   budgets: BudgetLine[];
   savings: SavingsGoal[];
+  accounts: MoneyAccount[];
+  balances?: MoneyAccount[];
 }
 
 export interface Signal {
