@@ -12,7 +12,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { formatMoney } from "@/lib/dates";
-import type { MoneyKind, PaymentMethod } from "@/lib/types";
+import type { MoneyAccount, MoneyKind, PaymentMethod } from "@/lib/types";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["Direct Deposit", "Venmo", "Zelle", "Stripe"];
 
@@ -61,6 +61,11 @@ export function MoneyView() {
 
   if (!state) return null;
 
+  const accounts: MoneyAccount[] = state.money.accounts ?? state.money.balances ?? [];
+  const cashAccounts = accounts.filter((account) => account.kind !== "credit");
+  const creditAccounts = accounts.filter((account) => account.kind === "credit");
+  const cashTotal = cashAccounts.reduce((sum, account) => sum + account.balance, 0);
+  const creditTotal = creditAccounts.reduce((sum, account) => sum + account.balance, 0);
   const maxSource = Math.max(...summary.bySource.map((item) => item.amount), 1);
 
   return (
@@ -72,8 +77,53 @@ export function MoneyView() {
       />
 
       <div className="mb-4 rounded-2xl border border-gray bg-blush px-4 py-3 text-sm text-stone">
-        Finance / Bank Sync is live for Capital One as a read-only connection. Ledger totals below stay in the studio money record and can refresh through the Finance HQ money feed.
+        Finance / Bank Sync is live as a read-only connection. Ledger totals stay in the studio money record, and live cash and credit-card balances refresh through the Finance HQ money feed.
       </div>
+
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Eyebrow>Live balances</Eyebrow>
+            <p className="mt-2 text-sm text-stone">
+              Bank and credit-card snapshots synced into Finance HQ.
+            </p>
+          </div>
+          {accounts.length > 0 ? (
+            <p className="text-xs text-stone">
+              Cash {formatMoney(cashTotal)} · Credit {formatMoney(creditTotal)}
+            </p>
+          ) : null}
+        </div>
+        {accounts.length === 0 ? (
+          <p className="mt-4 text-sm text-stone">
+            Balances will appear here after the next Finance HQ sync.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {accounts.map((account) => (
+              <div key={account.id} className="rounded-2xl bg-white p-4">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-stone">
+                  {account.kind}
+                  {account.lastFour ? ` · ••${account.lastFour}` : ""}
+                </p>
+                <p className="mt-2 text-sm">{account.name}</p>
+                {account.institution ? (
+                  <p className="mt-1 text-xs text-stone">{account.institution}</p>
+                ) : null}
+                <p className="mt-3 font-serif text-3xl">{formatMoney(account.balance)}</p>
+                {typeof account.available === "number" ? (
+                  <p className="mt-1 text-xs text-stone">
+                    Available {formatMoney(account.available)}
+                  </p>
+                ) : null}
+                {account.lastSyncedAt ? (
+                  <p className="mt-2 text-xs text-stone">Synced {account.lastSyncedAt.slice(0, 10)}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {[

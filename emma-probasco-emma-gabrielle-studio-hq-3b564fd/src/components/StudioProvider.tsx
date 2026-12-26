@@ -29,6 +29,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/state", { cache: "no-store" });
+    if (response.status === 401) {
+      window.location.href = "/unlock";
+      throw new Error("Studio is locked");
+    }
     if (!response.ok) throw new Error("Unable to load studio state");
     const next = (await response.json()) as StudioState;
     setState(next);
@@ -62,6 +66,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(partial),
     });
+    if (response.status === 401) {
+      window.location.href = "/unlock";
+      throw new Error("Studio is locked");
+    }
     if (!response.ok) throw new Error("Unable to save studio state");
     const next = (await response.json()) as StudioState;
     setState(next);
@@ -76,6 +84,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           ...(init?.headers ?? {}),
         },
       });
+      if (response.status === 401) {
+        window.location.href = "/unlock";
+        throw new Error("Studio is locked");
+      }
       if (!response.ok) throw new Error(`Request failed: ${path}`);
       const payload = await response.json();
       await refresh();

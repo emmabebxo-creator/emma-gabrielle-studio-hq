@@ -1,7 +1,7 @@
 import { badRequest, json, readJson } from "@/lib/api";
 import { createId, nowIso } from "@/lib/ids";
-import { moneySummary, readState, updateState } from "@/lib/store";
-import type { MoneyEntry } from "@/lib/types";
+import { moneySummary, normalizeAccounts, readState, updateState } from "@/lib/store";
+import type { MoneyAccount, MoneyEntry } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -49,6 +49,8 @@ export async function PATCH(request: Request) {
     budgetId?: string;
     budget?: number;
     spent?: number;
+    accounts?: MoneyAccount[];
+    balances?: MoneyAccount[];
   }>(request);
   const state = await updateState((draft) => {
     if (body.savingsId && typeof body.addAmount === "number") {
@@ -61,6 +63,11 @@ export async function PATCH(request: Request) {
         if (typeof body.budget === "number") line.budget = body.budget;
         if (typeof body.spent === "number") line.spent = body.spent;
       }
+    }
+    if (body.accounts || body.balances) {
+      const accounts = normalizeAccounts(body.accounts ?? body.balances);
+      draft.money.accounts = accounts;
+      draft.money.balances = accounts;
     }
   });
   return json({ money: state.money, summary: moneySummary(state) });

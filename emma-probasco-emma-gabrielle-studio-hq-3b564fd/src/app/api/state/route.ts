@@ -15,3 +15,7 @@ export async function PATCH(request: Request) {
   const state = await patchState(patch);
   return json({ ...state, summary: { money: moneySummary(state) } });
 }
+
+export async function PUT(request: Request) {
+  return PATCH(request);
+}

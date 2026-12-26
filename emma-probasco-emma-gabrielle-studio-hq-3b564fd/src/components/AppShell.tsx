@@ -171,6 +171,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           {state ? `Last synced ${formatSyncTime(state.meta.lastSyncedAt)}` : "Connecting…"}
         </p>
       </div>
+
+      <button
+        type="button"
+        className="mt-3 w-full rounded-full border border-line bg-white px-3 py-2 text-xs text-stone transition hover:text-ink"
+        onClick={async () => {
+          await fetch("/api/auth/logout", { method: "POST" });
+          router.push("/unlock");
+          router.refresh();
+        }}
+      >
+        Lock studio
+      </button>
     </aside>
   );
 
