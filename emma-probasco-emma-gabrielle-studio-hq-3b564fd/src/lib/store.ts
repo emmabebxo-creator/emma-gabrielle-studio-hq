@@ -1,3 +1,4 @@
+// redis store
 import { createSeedState } from "./seed";
 import type {
   ContentChannel,
