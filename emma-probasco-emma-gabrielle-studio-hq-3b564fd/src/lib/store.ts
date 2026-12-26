@@ -1,5 +1,3 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { createSeedState } from "./seed";
 import type {
   ContentChannel,
@@ -12,22 +10,21 @@ import type {
   StatePatch,
   StudioState,
 } from "./types";
+import { createClient } from "redis";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DATA_FILE = path.join(DATA_DIR, "studio.json");
 const SCHEMA_VERSION = 3;
+const KEY = "studio:state";
 
 const MOMENTUM_STATUSES: MomentumStatus[] = ["open", "in_motion", "saved", "dismissed"];
 
-let writeChain: Promise<unknown> = Promise.resolve();
+let client: ReturnType<typeof createClient> | null = null;
 
-function enqueue<T>(work: () => Promise<T>): Promise<T> {
-  const run = writeChain.then(work, work);
-  writeChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
+async function getClient() {
+  if (client) return client;
+  client = createClient({ url: process.env.REDIS_URL });
+  client.on("error", (err) => console.error("Redis Client Error", err));
+  await client.connect();
+  return client;
 }
 
 function inferChannel(platform: string): ContentChannel {
@@ -127,16 +124,17 @@ async function persist(state: StudioState): Promise<StudioState> {
       lastSyncedAt: new Date().toISOString(),
     },
   };
-  const tempFile = `${DATA_FILE}.${process.pid}.tmp`;
-  await writeFile(tempFile, JSON.stringify(next, null, 2), "utf8");
-  await rename(tempFile, DATA_FILE);
+  const redis = await getClient();
+  await redis.set(KEY, JSON.stringify(next));
   return next;
 }
 
 async function ensureStore(): Promise<StudioState> {
-  await mkdir(DATA_DIR, { recursive: true });
+  const redis = await getClient();
   try {
-    const raw = JSON.parse(await readFile(DATA_FILE, "utf8")) as Partial<StudioState>;
+    const rawStr = await redis.get(KEY);
+    if (!rawStr) throw new Error("No state");
+    const raw = JSON.parse(rawStr) as Partial<StudioState>;
     const migrated = migrateState(raw);
     if ((raw.meta?.schemaVersion ?? 1) < SCHEMA_VERSION) {
       return persist(migrated);
@@ -144,31 +142,26 @@ async function ensureStore(): Promise<StudioState> {
     return migrated;
   } catch {
     const seed = createSeedState();
-    await writeFile(DATA_FILE, JSON.stringify(seed, null, 2), "utf8");
+    await persist(seed);
     return seed;
   }
 }
 
 export async function readState(): Promise<StudioState> {
-  return enqueue(() => ensureStore());
+  return ensureStore();
 }
 
 export async function writeState(state: StudioState): Promise<StudioState> {
-  return enqueue(async () => {
-    await mkdir(DATA_DIR, { recursive: true });
-    return persist(state);
-  });
+  return persist(state);
 }
 
 export async function updateState(
   mutator: (state: StudioState) => StudioState | void,
 ): Promise<StudioState> {
-  return enqueue(async () => {
-    const current = await ensureStore();
-    const draft = structuredClone(current);
-    const result = mutator(draft) ?? draft;
-    return persist(result);
-  });
+  const current = await ensureStore();
+  const draft = structuredClone(current);
+  const result = mutator(draft) ?? draft;
+  return persist(result);
 }
 
 export async function patchState(patch: StatePatch): Promise<StudioState> {
